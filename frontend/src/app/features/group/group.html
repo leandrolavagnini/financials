@@ -1,0 +1,81 @@
+<h1>Grupo</h1>
+<p class="lead">Quem está no grupo vê e edita as mesmas receitas e despesas.</p>
+
+<section aria-labelledby="members-title">
+  <h2 id="members-title">Membros</h2>
+
+  @if (members.hasValue()) {
+    <ul class="members">
+      @for (member of members.value(); track member.email) {
+        <li>
+          <span class="member-email">{{ member.email }}</span>
+          @if (member.isCurrentUser) {
+            <span class="you">você</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (members.error()) {
+    <p class="failure" role="alert">Não foi possível carregar os membros.</p>
+    <button matButton="outlined" type="button" class="retry" (click)="members.reload()">
+      Tentar de novo
+    </button>
+  } @else {
+    <p role="status">Carregando…</p>
+  }
+</section>
+
+<section aria-labelledby="add-title">
+  <h2 id="add-title">Adicionar pessoa</h2>
+  <p class="lead">Informe o e-mail de uma conta já criada.</p>
+
+  <form novalidate (submit)="review($event)">
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>E-mail</mat-label>
+      <input
+        matInput
+        type="email"
+        autocomplete="off"
+        inputmode="email"
+        [formField]="memberForm.email"
+      />
+      @if (memberForm.email().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    @if (pendingEmail()) {
+      <div class="confirmation" role="alertdialog" aria-labelledby="confirmation-text">
+        <p id="confirmation-text">
+          Adicionar <strong>{{ pendingEmail() }}</strong> ao grupo? Essa pessoa passa a ver e editar
+          os dados daqui e perde o acesso aos lançamentos do grupo atual dela. Não há como desfazer.
+        </p>
+        <div class="actions">
+          <button
+            matButton="filled"
+            type="button"
+            class="confirm"
+            [disabled]="submitting()"
+            (click)="confirm()"
+          >
+            {{ submitting() ? 'Adicionando…' : 'Adicionar ao grupo' }}
+          </button>
+          <button
+            matButton="outlined"
+            type="button"
+            class="cancel"
+            [disabled]="submitting()"
+            (click)="cancel()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    } @else {
+      <button matButton="filled" type="submit" class="submit">Adicionar</button>
+    }
+  </form>
+
+  <p class="success" role="status">{{ success() }}</p>
+  <p class="failure" role="alert">{{ failure() }}</p>
+</section>

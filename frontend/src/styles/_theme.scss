@@ -1,0 +1,35 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+@use 'brand';
+
+@mixin apply {
+  html {
+    color-scheme: light dark;
+
+    @include mat.theme(
+      (
+        color: (
+          primary: mat.$azure-palette,
+          theme-type: color-scheme,
+        ),
+        typography: (
+          plain-family: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
+          brand-family: "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
+        ),
+        density: 0,
+      )
+    );
+
+    @each $role, $value in brand.$light-scheme {
+      --mat-sys-#{$role}: light-dark(#{$value}, #{map.get(brand.$dark-scheme, $role)});
+    }
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+}

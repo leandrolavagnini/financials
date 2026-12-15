@@ -1,0 +1,75 @@
+<mat-toolbar class="topbar">
+  <button
+    matIconButton
+    type="button"
+    class="menu-toggle"
+    aria-controls="main-menu"
+    [attr.aria-label]="menuExpanded() ? 'Recolher menu' : 'Expandir menu'"
+    [attr.aria-expanded]="menuExpanded()"
+    (click)="toggleMenu()"
+  >
+    <fa-icon [icon]="menuIcon" />
+  </button>
+  <span class="app-name">{{ appName }}</span>
+  <app-theme-selector />
+  <button
+    matIconButton
+    type="button"
+    class="sign-out"
+    aria-label="Sair"
+    matTooltip="Sair"
+    (click)="signOut()"
+  >
+    <fa-icon [icon]="signOutIcon" />
+  </button>
+</mat-toolbar>
+
+@if (signOutFailed()) {
+  <p class="sign-out-error" role="alert">
+    Não foi possível sair. Verifique a conexão e tente de novo.
+  </p>
+}
+
+<mat-sidenav-container class="body">
+  <mat-sidenav
+    id="main-menu"
+    class="menu"
+    [class.menu-collapsed]="collapsed()"
+    [mode]="narrow() ? 'over' : 'side'"
+    [opened]="narrow() ? drawerOpen() : true"
+    (closedStart)="closeDrawer()"
+  >
+    <nav aria-label="Menu principal">
+      <mat-nav-list>
+        @for (item of items; track item.path) {
+          <a
+            mat-list-item
+            class="menu-item"
+            [routerLink]="item.path"
+            routerLinkActive
+            #link="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [activated]="link.isActive"
+            [attr.aria-current]="link.isActive ? 'page' : null"
+            [attr.aria-label]="collapsed() ? item.label : null"
+            [matTooltip]="item.label"
+            [matTooltipDisabled]="!collapsed()"
+            matTooltipPosition="right"
+            (click)="closeDrawer()"
+          >
+            <span class="menu-entry">
+              <fa-icon class="menu-icon" [icon]="item.icon" />
+              <span [class.visually-hidden]="collapsed()">{{ item.label }}</span>
+            </span>
+          </a>
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,106 @@
+<h1>Despesas variáveis</h1>
+
+<h2>{{ editing() ? 'Editar despesa' : 'Nova despesa' }}</h2>
+
+<form class="entry" novalidate (submit)="save($event)">
+  <mat-form-field appearance="outline">
+    <mat-label>Descrição</mat-label>
+    <input matInput autocomplete="off" [formField]="expenseForm.description" />
+    @if (expenseForm.description().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Valor (R$)</mat-label>
+    <input matInput type="number" step="0.01" inputmode="decimal" [formField]="expenseForm.value" />
+    @if (expenseForm.value().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Data</mat-label>
+    <input matInput type="date" [formField]="expenseForm.date" />
+    @if (expenseForm.date().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Categoria</mat-label>
+    <select matNativeControl [formField]="expenseForm.categoryId">
+      <option value=""></option>
+      @for (category of options(); track category.id) {
+        <option [value]="category.id">{{ category.name }}</option>
+      }
+    </select>
+    @if (expenseForm.categoryId().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="submitting()">
+    {{ editing() ? 'Salvar' : 'Lançar' }}
+  </button>
+  @if (editing()) {
+    <button matButton type="button" class="cancel-edit" (click)="cancel()">Cancelar</button>
+  }
+</form>
+
+<p class="success" role="status">{{ success() }}</p>
+<p class="failure" role="alert">{{ failure() }}</p>
+
+<div class="month-bar">
+  <button matButton="outlined" type="button" class="previous" (click)="shift(-1)">
+    Mês anterior
+  </button>
+  <h2 class="month" aria-live="polite">{{ monthLabel() }}</h2>
+  <button matButton="outlined" type="button" class="next" (click)="shift(1)">Próximo mês</button>
+</div>
+
+@if (expenses.hasValue()) {
+  <p class="total">Total do mês: <strong class="value">{{ money(expenses.value().total) }}</strong></p>
+
+  <ul class="list">
+    @for (expense of expenses.value().expenses; track expense.id) {
+      <li>
+        <div class="row">
+          <span class="name">{{ expense.description }}</span>
+          <span class="value">{{ money(expense.value) }}</span>
+        </div>
+        <div class="muted">{{ day(expense.date) }} · {{ categoryName(expense.categoryId) }}</div>
+
+        @if (removing() === expense.id) {
+          <div class="actions confirmation" role="alertdialog" aria-label="Confirmar exclusão">
+            <span>Excluir de vez? Não há como desfazer.</span>
+            <button
+              matButton="filled"
+              type="button"
+              class="confirm"
+              [disabled]="submitting()"
+              (click)="remove(expense)"
+            >
+              Excluir
+            </button>
+            <button matButton type="button" class="keep" (click)="cancel()">Manter</button>
+          </div>
+        } @else {
+          <div class="actions">
+            <button matButton type="button" class="edit" (click)="edit(expense)">Editar</button>
+            <button matButton type="button" class="remove" (click)="askRemoval(expense)">
+              Excluir
+            </button>
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="muted">Nenhuma despesa neste mês.</li>
+    }
+  </ul>
+} @else if (expenses.error()) {
+  <p class="failure" role="alert">Não foi possível carregar.</p>
+  <button matButton="outlined" type="button" (click)="expenses.reload()">Tentar de novo</button>
+} @else {
+  <p role="status">Carregando…</p>
+}

@@ -1,0 +1,146 @@
+<h2>{{ hasCategory() ? 'Novo custo fixo' : 'Nova receita' }}</h2>
+
+<form class="create" novalidate (submit)="create($event)">
+  <mat-form-field appearance="outline">
+    <mat-label>Nome</mat-label>
+    <input matInput autocomplete="off" [formField]="createForm.name" />
+    @if (createForm.name().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  @if (hasCategory()) {
+    <mat-form-field appearance="outline">
+      <mat-label>Categoria</mat-label>
+      <select matNativeControl [formField]="createForm.categoryId">
+        <option value=""></option>
+        @for (category of activeCategories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      @if (createForm.categoryId().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+  }
+
+  <mat-form-field appearance="outline">
+    <mat-label>Valor (R$)</mat-label>
+    <input matInput type="number" step="0.01" inputmode="decimal" [formField]="createForm.value" />
+    @if (createForm.value().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>A partir de</mat-label>
+    <input matInput type="month" [formField]="createForm.month" />
+    @if (createForm.month().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="submitting()">Incluir</button>
+</form>
+
+<p class="failure" role="alert">{{ failure() }}</p>
+
+@if (items.hasValue()) {
+  <ul class="list">
+    @for (item of items.value(); track item.id) {
+      <li>
+        <div class="row">
+          <span class="name">{{ item.name }}</span>
+          <span class="value">
+            {{ item.currentValue === null ? 'Sem valor neste mês' : money(item.currentValue) }}
+          </span>
+        </div>
+        @if (hasCategory()) {
+          <label class="muted">
+            Categoria
+            <select class="category" (change)="changeCategory(item, $event)">
+              @for (category of categories.value() ?? []; track category.id) {
+                @if (category.isActive || category.id === item.categoryId) {
+                  <option [value]="category.id" [selected]="category.id === item.categoryId">
+                    {{ category.name }}
+                  </option>
+                }
+              }
+            </select>
+          </label>
+        }
+        @if (item.closedFrom) {
+          <div class="muted closed">Encerrado a partir de {{ monthLabel(item.closedFrom) }}</div>
+        }
+
+        <div class="actions">
+          @if (!item.closedFrom) {
+            <button matButton="outlined" type="button" class="update" (click)="open(item, 'value')">
+              Atualizar valor
+            </button>
+            <button matButton type="button" class="close" (click)="open(item, 'close')">
+              Encerrar
+            </button>
+          }
+          <button
+            matButton
+            type="button"
+            class="history-toggle"
+            [attr.aria-expanded]="historyOf() === item.id"
+            (click)="toggleHistory(item)"
+          >
+            Histórico
+          </button>
+        </div>
+
+        @if (editing()?.id === item.id) {
+          <form class="editor" novalidate (submit)="save($event)">
+            @if (editing()?.action === 'value') {
+              <mat-form-field appearance="outline">
+                <mat-label>Novo valor (R$)</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  [formField]="changeForm.value"
+                />
+                @if (changeForm.value().errors()[0]; as error) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              </mat-form-field>
+            }
+            <mat-form-field appearance="outline">
+              <mat-label>
+                {{ editing()?.action === 'value' ? 'Vale a partir de' : 'Não conta a partir de' }}
+              </mat-label>
+              <input matInput type="month" [formField]="changeForm.month" />
+              @if (changeForm.month().errors()[0]; as error) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            </mat-form-field>
+            <button matButton="filled" type="submit" class="save" [disabled]="submitting()">
+              {{ editing()?.action === 'value' ? 'Salvar valor' : 'Encerrar' }}
+            </button>
+            <button matButton type="button" class="cancel" (click)="cancel()">Cancelar</button>
+          </form>
+        }
+
+        @if (historyOf() === item.id) {
+          <ul class="history">
+            @for (version of item.versions; track version.month) {
+              <li>Desde {{ monthLabel(version.month) }}: {{ money(version.value) }}</li>
+            }
+          </ul>
+        }
+      </li>
+    } @empty {
+      <li class="muted">Nada cadastrado ainda.</li>
+    }
+  </ul>
+} @else if (items.error()) {
+  <p class="failure" role="alert">Não foi possível carregar.</p>
+  <button matButton="outlined" type="button" (click)="items.reload()">Tentar de novo</button>
+} @else {
+  <p role="status">Carregando…</p>
+}

@@ -1,0 +1,185 @@
+@baseUrl = http://localhost:5080
+@email = user@example.test
+@password = Valid-Passw0rd!
+
+###
+GET {{baseUrl}}/health
+
+###
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+# @name refresh
+POST {{baseUrl}}/api/auth/refresh
+Cookie: {{login.response.headers.Set-Cookie}}
+
+###
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{refresh.response.body.$.accessToken}}
+Cookie: {{refresh.response.headers.Set-Cookie}}
+
+###
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "Wrong-Passw0rd!"
+}
+
+###
+POST {{baseUrl}}/api/auth/refresh
+
+###
+POST {{baseUrl}}/api/auth/logout
+
+
+###
+GET {{baseUrl}}/api/group/members
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+POST {{baseUrl}}/api/group/members
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "other@example.test"
+}
+
+###
+POST {{baseUrl}}/api/group/members
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "email": "unknown@example.test"
+}
+
+###
+GET {{baseUrl}}/api/categories
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "Pets" }
+
+###
+PUT {{baseUrl}}/api/categories/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "Animais", "isActive": false }
+
+###
+GET {{baseUrl}}/api/incomes?month=2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+POST {{baseUrl}}/api/incomes
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "Salário", "value": 5000, "month": "2027-01-01" }
+
+###
+PUT {{baseUrl}}/api/incomes/00000000-0000-0000-0000-000000000000/amounts/2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "value": 5500 }
+
+###
+POST {{baseUrl}}/api/incomes/00000000-0000-0000-0000-000000000000/close
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "month": "2027-12-01" }
+
+###
+GET {{baseUrl}}/api/fixed-expenses?month=2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+POST {{baseUrl}}/api/fixed-expenses
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "name": "Aluguel", "categoryId": "00000000-0000-0000-0000-000000000000", "value": 1800, "month": "2027-01-01" }
+
+###
+PUT {{baseUrl}}/api/fixed-expenses/00000000-0000-0000-0000-000000000000/category
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "categoryId": "00000000-0000-0000-0000-000000000000" }
+
+###
+PUT {{baseUrl}}/api/fixed-expenses/00000000-0000-0000-0000-000000000000/amounts/2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "value": 1900 }
+
+###
+POST {{baseUrl}}/api/fixed-expenses/00000000-0000-0000-0000-000000000000/close
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "month": "2027-12-01" }
+
+###
+GET {{baseUrl}}/api/investment-rates?month=2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+PUT {{baseUrl}}/api/investment-rates/2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "percentage": 20 }
+
+###
+GET {{baseUrl}}/api/variable-expenses?month=2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+POST {{baseUrl}}/api/variable-expenses
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "description": "Mercado", "value": 250, "date": "2027-05-10", "categoryId": "00000000-0000-0000-0000-000000000000" }
+
+###
+PUT {{baseUrl}}/api/variable-expenses/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "description": "Mercado", "value": 250, "date": "2027-05-10", "categoryId": "00000000-0000-0000-0000-000000000000" }
+
+###
+DELETE {{baseUrl}}/api/variable-expenses/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+GET {{baseUrl}}/api/summary?month=2027-05-01
+Authorization: Bearer {{login.response.body.$.accessToken}}

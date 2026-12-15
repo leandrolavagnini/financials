@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "angular-component": {
+      "commit": "18996fd1b2bf663c978065a8d5417393e72ccc6a",
+      "computedHash": "cfdee9cfac81e7839cd0eec21129436d0590c0606a81b0f276b5789559de3f72",
+      "skillPath": "skills/angular-component/SKILL.md",
+      "source": "analogjs/angular-skills",
+      "sourceType": "github"
+    },
+    "angular-developer": {
+      "commit": "dc7f943cf55ccc7bb8bf8abe88ca0ecd2a53afde",
+      "computedHash": "66c997bf604f471bc99a1c2fdf47b4ec180d612114d9c33bb63eedfbb772327c",
+      "skillPath": "angular-developer/SKILL.md",
+      "source": "angular/skills",
+      "sourceType": "github"
+    },
+    "dotnet-best-practices": {
+      "commit": "1db13942ffcb54ad2ebe87ce36d0683a898050e1",
+      "computedHash": "2e386d6bb04d6e0c706faa8755059d961c57d9319dab2ce19c41d28198cc7be9",
+      "skillPath": "skills/dotnet-best-practices/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "dotnet-webapi": {
+      "commit": "37a179da5f5bde4db2f24956afc9f58e933a095d",
+      "computedHash": "2aedc615b14b3027800a556a4bf0c28f28f21b09ffc7a546c3865f08a26b79b0",
+      "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

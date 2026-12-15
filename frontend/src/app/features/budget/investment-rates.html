@@ -1,0 +1,53 @@
+<h2>Percentual das receitas para investir</h2>
+
+@if (rates.hasValue()) {
+  <p class="current">
+    @if (rates.value().current === null) {
+      Ainda não definido para este mês.
+    } @else {
+      Neste mês: <strong>{{ rates.value().current }}%</strong>
+    }
+  </p>
+}
+
+<form novalidate (submit)="save($event)">
+  <mat-form-field appearance="outline">
+    <mat-label>Percentual (%)</mat-label>
+    <input
+      matInput
+      type="number"
+      step="0.01"
+      inputmode="decimal"
+      [formField]="rateForm.percentage"
+    />
+    @if (rateForm.percentage().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>A partir de</mat-label>
+    <input matInput type="month" [formField]="rateForm.month" />
+    @if (rateForm.month().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="submitting()">Salvar</button>
+</form>
+
+<p class="failure" role="alert">{{ failure() }}</p>
+
+@if (rates.hasValue()) {
+  <ul class="list">
+    @for (version of rates.value().versions; track version.month) {
+      <li class="row">
+        <span>Desde {{ monthLabel(version.month) }}</span>
+        <span class="value">{{ version.percentage }}%</span>
+      </li>
+    }
+  </ul>
+} @else if (rates.error()) {
+  <p class="failure" role="alert">Não foi possível carregar.</p>
+  <button matButton="outlined" type="button" (click)="rates.reload()">Tentar de novo</button>
+}

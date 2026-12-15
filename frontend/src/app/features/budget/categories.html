@@ -1,0 +1,56 @@
+<h2>Nova categoria</h2>
+
+<form class="create" novalidate (submit)="create($event)">
+  <mat-form-field appearance="outline">
+    <mat-label>Nome</mat-label>
+    <input matInput autocomplete="off" [formField]="createForm.name" />
+    @if (createForm.name().errors()[0]; as error) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+  <button matButton="filled" type="submit" [disabled]="submitting()">Incluir</button>
+</form>
+
+<p class="failure" role="alert">{{ failure() }}</p>
+
+@if (categories.hasValue()) {
+  <ul class="list">
+    @for (category of categories.value(); track category.id) {
+      <li>
+        @if (renaming() === category.id) {
+          <form class="editor" novalidate (submit)="saveName($event, category)">
+            <mat-form-field appearance="outline">
+              <mat-label>Novo nome</mat-label>
+              <input matInput autocomplete="off" [formField]="renameForm.name" />
+              @if (renameForm.name().errors()[0]; as error) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            </mat-form-field>
+            <button matButton="filled" type="submit" [disabled]="submitting()">Salvar</button>
+            <button matButton type="button" (click)="cancel()">Cancelar</button>
+          </form>
+        } @else {
+          <div class="row">
+            <span class="name">{{ category.name }}</span>
+            @if (!category.isActive) {
+              <span class="muted">Desativada</span>
+            }
+          </div>
+          <div class="actions">
+            <button matButton type="button" class="rename" (click)="startRename(category)">
+              Renomear
+            </button>
+            <button matButton type="button" class="toggle" (click)="toggle(category)">
+              {{ category.isActive ? 'Desativar' : 'Reativar' }}
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+} @else if (categories.error()) {
+  <p class="failure" role="alert">Não foi possível carregar.</p>
+  <button matButton="outlined" type="button" (click)="categories.reload()">Tentar de novo</button>
+} @else {
+  <p role="status">Carregando…</p>
+}

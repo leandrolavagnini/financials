@@ -1,0 +1,116 @@
+@use 'sass:color';
+@use 'sass:map';
+
+$light: (
+  primary: #0e5a6b,
+  on-primary: #ffffff,
+  secondary: #3f4a9e,
+  on-secondary: #ffffff,
+  tertiary: #f2b705,
+  on-tertiary: #231a00,
+);
+
+$dark: (
+  primary: #7fd0e0,
+  on-primary: #00363f,
+  secondary: #bcc3ff,
+  on-secondary: #17206b,
+  tertiary: #ffca45,
+  on-tertiary: #3a2a00,
+);
+
+$neutral-light: (
+  surface: #f7f9fa,
+  surface-dim: #d5dcdf,
+  surface-bright: #f7f9fa,
+  surface-container-lowest: #ffffff,
+  surface-container-low: #f1f4f6,
+  surface-container: #ebeff1,
+  surface-container-high: #e4eaec,
+  surface-container-highest: #dde4e7,
+  surface-variant: #dbe4e8,
+  on-surface: #152126,
+  on-surface-variant: #43535a,
+  background: #f7f9fa,
+  on-background: #152126,
+  outline: #66777f,
+  outline-variant: #c4d0d5,
+  inverse-surface: #293336,
+  inverse-on-surface: #ecf2f4,
+  error: #ba1a1a,
+  on-error: #ffffff,
+  error-container: #ffdad6,
+  on-error-container: #6e000a,
+  shadow: #000000,
+  scrim: #000000,
+);
+
+$neutral-dark: (
+  surface: #0f1619,
+  surface-dim: #0f1619,
+  surface-bright: #353f43,
+  surface-container-lowest: #0a1013,
+  surface-container-low: #151e22,
+  surface-container: #19242a,
+  surface-container-high: #212d33,
+  surface-container-highest: #29373d,
+  surface-variant: #38464c,
+  on-surface: #e2eaed,
+  on-surface-variant: #b9c8ce,
+  background: #0f1619,
+  on-background: #e2eaed,
+  outline: #859499,
+  outline-variant: #38464c,
+  inverse-surface: #e2eaed,
+  inverse-on-surface: #293336,
+  error: #ffb4ab,
+  on-error: #690005,
+  error-container: #93000a,
+  on-error-container: #ffdad6,
+  shadow: #000000,
+  scrim: #000000,
+);
+
+@function -containers($main, $surface, $strength, $ink, $ink-strength) {
+  $result: ();
+
+  @each $role in (primary, secondary, tertiary) {
+    $base: map.get($main, $role);
+    $result: map.merge(
+      $result,
+      (
+        '#{$role}-container': color.mix($base, $surface, $strength),
+        'on-#{$role}-container': color.mix($ink, $base, $ink-strength),
+      )
+    );
+  }
+
+  @return $result;
+}
+
+@function -scheme($main, $neutral, $strength, $ink, $ink-strength) {
+  @return map.merge(
+    map.merge($neutral, $main),
+    -containers($main, map.get($neutral, surface), $strength, $ink, $ink-strength)
+  );
+}
+
+$light-scheme: -scheme($light, $neutral-light, 18%, #000000, 62%);
+$dark-scheme: map.merge(
+  -scheme($dark, $neutral-dark, 26%, #ffffff, 55%),
+  (
+    inverse-primary: map.get($light, primary),
+    brand-surface: color.mix(map.get($dark, primary), #000000, 26%),
+    on-brand-surface: color.mix(map.get($dark, primary), #ffffff, 16%),
+    surface-tint: map.get($dark, primary),
+  )
+);
+$light-scheme: map.merge(
+  $light-scheme,
+  (
+    inverse-primary: map.get($dark, primary),
+    brand-surface: map.get($light, primary),
+    on-brand-surface: map.get($light, on-primary),
+    surface-tint: map.get($light, primary),
+  )
+);

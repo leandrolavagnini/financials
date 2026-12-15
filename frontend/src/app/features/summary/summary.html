@@ -1,0 +1,105 @@
+<h1>Resumo do mês</h1>
+
+<div class="month-bar">
+  <button matButton="outlined" type="button" class="previous" (click)="shift(-1)">
+    Mês anterior
+  </button>
+  <h2 class="month" aria-live="polite">{{ monthLabel() }}</h2>
+  <button matButton="outlined" type="button" class="next" (click)="shift(1)">Próximo mês</button>
+</div>
+
+@if (isFuture()) {
+  <p class="muted projection">Projeção: este mês ainda não começou.</p>
+}
+
+@if (summary.hasValue()) {
+  @let data = summary.value();
+
+  @if (!data.hasEntries) {
+    <p class="empty">Não há lançamentos neste mês.</p>
+  }
+
+  <dl class="totals">
+    <div>
+      <dt>Receitas</dt>
+      <dd class="income">{{ money(data.income) }}</dd>
+    </div>
+    <div>
+      <dt>Custos fixos</dt>
+      <dd class="fixed">{{ money(data.fixedExpenses) }}</dd>
+    </div>
+    <div>
+      <dt>Despesas variáveis</dt>
+      <dd class="variable">{{ money(data.variableExpenses) }}</dd>
+    </div>
+    <div class="highlight">
+      <dt>Sobra</dt>
+      <dd class="balance" [class.negative]="data.balance < 0">{{ money(data.balance) }}</dd>
+    </div>
+  </dl>
+
+  @if (data.balance < 0) {
+    <p class="warning deficit">
+      <fa-icon [icon]="warningIcon" />
+      Sobra negativa: os gastos superam as receitas.
+    </p>
+  }
+
+  <h2>A investir</h2>
+
+  @if (data.investmentPercentage === null) {
+    <p class="no-rate">
+      Não há percentual de investimento para este mês.
+      <a routerLink="/budget" [queryParams]="{ tab: 'investments' }">Definir percentual</a>
+    </p>
+  } @else {
+    <p class="investment">
+      <strong class="target">{{ money(data.investmentTarget!) }}</strong>
+      <span class="muted">{{ percentage(data.investmentPercentage) }} das receitas</span>
+    </p>
+
+    @if (data.shortfall !== null) {
+      <p class="warning shortfall">
+        <fa-icon [icon]="warningIcon" />
+        A sobra não cobre o investimento: faltam {{ money(data.shortfall) }}.
+      </p>
+    }
+  }
+
+  <h2>Gastos por categoria</h2>
+
+  @if (data.categories.length) {
+    <div class="breakdown">
+      <app-category-chart [slices]="slices()" [surface]="surface()" />
+
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Categoria</th>
+            <th scope="col" class="number">Valor</th>
+            <th scope="col" class="number">%</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.categoryId) {
+            <tr>
+              <th scope="row">
+                <span class="swatch" aria-hidden="true" [style.background]="row.color"></span>
+                {{ row.name }}
+              </th>
+              <td class="number">{{ money(row.total) }}</td>
+              <td class="number">{{ percentage(row.percentage) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="muted no-expenses">Nenhum gasto neste mês.</p>
+  }
+} @else if (summary.error()) {
+  <p class="failure" role="alert">Não foi possível carregar.</p>
+  <button matButton="outlined" type="button" (click)="summary.reload()">Tentar de novo</button>
+} @else {
+  <p role="status">Carregando…</p>
+}

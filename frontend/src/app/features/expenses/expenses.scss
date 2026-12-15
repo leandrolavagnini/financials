@@ -1,0 +1,43 @@
+:host {
+  max-width: 880px;
+  padding-top: 0;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font: var(--mat-sys-headline-medium);
+}
+
+.success {
+  margin: 8px 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.month-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+
+  h2 {
+    margin: 0;
+  }
+
+  h2::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.confirmation {
+  align-items: center;
+}
+
+@media (max-width: 480px) {
+  .month-bar h2 {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}
