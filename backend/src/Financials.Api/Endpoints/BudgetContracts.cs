@@ -64,7 +64,7 @@ public sealed record CloseItemRequest
     public required DateOnly Month { get; init; }
 }
 
-public sealed record VariableExpenseRequest
+public record VariableExpenseRequest
 {
     [Required, MaxLength(VariableExpense.DescriptionMaxLength)]
     public required string Description { get; init; }
@@ -75,6 +75,20 @@ public sealed record VariableExpenseRequest
     public required DateOnly Date { get; init; }
 
     public required Guid CategoryId { get; init; }
+}
+
+public sealed record CreateVariableExpenseRequest : VariableExpenseRequest, IValidatableObject
+{
+    [Range(2, VariableExpense.MaxInstallments)]
+    public int? Installments { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Installments > 0 && Value < Installments * 0.01m)
+        {
+            yield return new("Each installment must be at least 0.01.", [nameof(Value)]);
+        }
+    }
 }
 
 public sealed record SetInvestmentRateRequest

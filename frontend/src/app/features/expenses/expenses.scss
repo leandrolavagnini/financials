@@ -17,6 +17,32 @@ h1 {
   font: var(--mat-sys-headline-medium);
 }
 
+.installment {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    font: var(--mat-sys-body-large);
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--mat-sys-primary);
+  }
+
+  mat-form-field {
+    flex: 0 1 140px;
+  }
+}
+
 .badge {
   margin-left: 8px;
   padding: 2px 8px;

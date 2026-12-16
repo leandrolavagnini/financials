@@ -114,18 +114,20 @@ public static class BudgetEndpoints
             .WithName("ListVariableExpenses")
             .WithSummary("Lists the expenses of a month and their total");
 
-        group.MapPost("/", async (VariableExpenseRequest request, IVariableExpenseService service, CancellationToken cancellationToken) =>
-                Created(await service.CreateAsync(Data(request), cancellationToken)))
+        group.MapPost("/", async (CreateVariableExpenseRequest request, IVariableExpenseService service, CancellationToken cancellationToken) =>
+                Created(await service.CreateAsync(
+                    Data(request) with { Installments = request.Installments },
+                    cancellationToken)))
             .WithName("CreateVariableExpense")
-            .WithSummary("Registers a variable expense");
+            .WithSummary("Registers a variable expense, optionally split into monthly installments");
 
         group.MapPut("/{id:guid}", async (Guid id, VariableExpenseRequest request, IVariableExpenseService service, CancellationToken cancellationToken) =>
                 Ok(await service.UpdateAsync(id, Data(request), cancellationToken)))
             .WithName("UpdateVariableExpense")
             .WithSummary("Corrects a variable expense");
 
-        group.MapDelete("/{id:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, IVariableExpenseService service, CancellationToken cancellationToken) =>
-                await service.DeleteAsync(id, cancellationToken)
+        group.MapDelete("/{id:guid}", async Task<Results<NoContent, ProblemHttpResult>> (Guid id, IVariableExpenseService service, CancellationToken cancellationToken, bool allInstallments = false) =>
+                await service.DeleteAsync(id, allInstallments, cancellationToken)
                     ? TypedResults.NoContent()
                     : Problem(BudgetStatus.NotFound))
             .WithName("DeleteVariableExpense")

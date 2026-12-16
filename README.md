@@ -244,6 +244,12 @@ Se o volume `api-keys` for apagado (`docker compose down -v` apaga todos), as ch
 
 Os nomes de modelo mudam com o tempo. Confira a documentação do provedor e ajuste o padrão se um deles deixar de existir.
 
+## Compras parceladas
+
+Em **Despesas**, marque **Compra parcelada** e informe o número de parcelas (2 a 48). O valor é o **total** da compra: ele é dividido em uma despesa por mês, a partir da data informada, com os centavos que sobram na primeira. Cada parcela pode ser editada sozinha, e a exclusão pode ser de uma parcela ou de todas.
+
+A importação de fatura não reconhece parcelas lançadas à mão; desmarque-as na prévia para não duplicar.
+
 ## Importar faturas e extratos
 
 Em **Despesas**, o botão **Importar fatura ou extrato** lê um arquivo de fatura de cartão ou de extrato bancário, identifica os gastos e sugere a categoria de cada um. Exige a IA configurada (seção anterior).

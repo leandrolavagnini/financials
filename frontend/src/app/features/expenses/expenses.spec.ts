@@ -98,6 +98,42 @@ describe('Expenses', () => {
     expect(ui.text('.success')).toContain('Despesa salva');
   });
 
+  it('registers a purchase in installments and previews the split', async () => {
+    await render(empty);
+    await ui.type('.entry input:not([type="number"]):not([type="date"]):not([type="checkbox"])', 'TV');
+    await ui.type('.entry input[type="number"]', '100');
+    await ui.type('.entry select', 'food');
+    await ui.click('.installment input[type="checkbox"]');
+    await ui.type('.installments', '3');
+    expect(ui.text('.hint')).toContain('33,34');
+
+    await ui.submit('.entry');
+
+    const request = http.expectOne({ method: 'POST', url: '/api/variable-expenses' });
+    expect(request.request.body).toMatchObject({ value: 100, installments: 3 });
+    request.flush({});
+    await ui.settle();
+    await ui.flush('/api/variable-expenses', empty);
+    expect(ui.text('.success')).toContain('3 parcelas');
+  });
+
+  it('deletes every installment of a purchase', async () => {
+    await render({
+      total: 50,
+      expenses: [{ ...market, installmentNumber: 1, installmentCount: 2 }],
+    });
+    expect(ui.text('.installment-badge')).toBe('Parcela 1/2');
+    await ui.click('.remove');
+
+    await ui.click('.confirm-all');
+
+    http
+      .expectOne({ method: 'DELETE', url: '/api/variable-expenses/1?allInstallments=true' })
+      .flush(null);
+    await ui.settle();
+    await ui.flush('/api/variable-expenses', empty);
+  });
+
   it('edits an expense keeping its deactivated category', async () => {
     await render();
     await ui.click('.edit');

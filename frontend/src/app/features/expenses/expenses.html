@@ -15,7 +15,7 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline">
-    <mat-label>Valor (R$)</mat-label>
+    <mat-label>{{ expenseForm.installment().value() ? 'Valor total (R$)' : 'Valor (R$)' }}</mat-label>
     <input matInput type="number" step="0.01" inputmode="decimal" [formField]="expenseForm.value" />
     @if (expenseForm.value().errors()[0]; as error) {
       <mat-error>{{ error.message }}</mat-error>
@@ -42,6 +42,33 @@
       <mat-error>{{ error.message }}</mat-error>
     }
   </mat-form-field>
+
+  @if (!editing()) {
+    <div class="installment">
+      <label>
+        <input type="checkbox" [formField]="expenseForm.installment" />
+        Compra parcelada
+      </label>
+
+      @if (expenseForm.installment().value()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Parcelas</mat-label>
+          <input
+            matInput
+            type="number"
+            step="1"
+            inputmode="numeric"
+            class="installments"
+            [formField]="expenseForm.installments"
+          />
+          @if (expenseForm.installments().errors()[0]; as error) {
+            <mat-error>{{ error.message }}</mat-error>
+          }
+        </mat-form-field>
+        <span class="muted hint" aria-live="polite">{{ installmentHint() }}</span>
+      }
+    </div>
+  }
 
   <button matButton="filled" type="submit" [disabled]="submitting()">
     {{ editing() ? 'Salvar' : 'Lançar' }}
@@ -74,6 +101,11 @@
             @if (expense.source === 'Import') {
               <span class="badge imported">Importada</span>
             }
+            @if (expense.installmentCount) {
+              <span class="badge installment-badge">
+                Parcela {{ expense.installmentNumber }}/{{ expense.installmentCount }}
+              </span>
+            }
           </span>
           <span class="value">{{ money(expense.value) }}</span>
         </div>
@@ -89,8 +121,19 @@
               [disabled]="submitting()"
               (click)="remove(expense)"
             >
-              Excluir
+              {{ expense.installmentCount ? 'Excluir esta parcela' : 'Excluir' }}
             </button>
+            @if (expense.installmentCount) {
+              <button
+                matButton="outlined"
+                type="button"
+                class="confirm-all"
+                [disabled]="submitting()"
+                (click)="remove(expense, true)"
+              >
+                Excluir todas as parcelas
+              </button>
+            }
             <button matButton type="button" class="keep" (click)="cancel()">Manter</button>
           </div>
         } @else {

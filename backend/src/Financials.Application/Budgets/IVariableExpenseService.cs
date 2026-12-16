@@ -2,7 +2,12 @@ using Financials.Domain.Budgets;
 
 namespace Financials.Application.Budgets;
 
-public sealed record ExpenseData(string Description, decimal Value, DateOnly Date, Guid CategoryId);
+public sealed record ExpenseData(
+    string Description,
+    decimal Value,
+    DateOnly Date,
+    Guid CategoryId,
+    int? Installments = null);
 
 public sealed record Expense(
     Guid Id,
@@ -10,7 +15,9 @@ public sealed record Expense(
     decimal Value,
     DateOnly Date,
     Guid CategoryId,
-    ExpenseSource Source);
+    ExpenseSource Source,
+    int? InstallmentNumber,
+    int? InstallmentCount);
 
 public sealed record MonthlyExpenses(decimal Total, IReadOnlyList<Expense> Expenses);
 
@@ -22,5 +29,5 @@ public interface IVariableExpenseService
 
     Task<BudgetResult<Expense>> UpdateAsync(Guid id, ExpenseData data, CancellationToken cancellationToken);
 
-    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(Guid id, bool allInstallments, CancellationToken cancellationToken);
 }

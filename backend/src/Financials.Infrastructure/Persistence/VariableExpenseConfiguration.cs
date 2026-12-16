@@ -16,6 +16,7 @@ public sealed class VariableExpenseConfiguration : IEntityTypeConfiguration<Vari
         builder.Property(expense => expense.ImportKey).HasMaxLength(VariableExpense.ImportKeyLength);
         builder.HasIndex(expense => new { expense.GroupId, expense.Date });
         builder.HasIndex(expense => new { expense.GroupId, expense.ImportKey });
+        builder.HasIndex(expense => new { expense.GroupId, expense.InstallmentGroupId });
         builder.HasOne<HouseholdGroup>()
             .WithMany()
             .HasForeignKey(expense => expense.GroupId)

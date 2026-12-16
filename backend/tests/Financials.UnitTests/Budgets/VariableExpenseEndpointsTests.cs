@@ -205,6 +205,64 @@ public sealed class VariableExpenseEndpointsTests : IDisposable
         stored.Date.ShouldBe(new DateOnly(2027, 5, 11));
     }
 
+    [Fact]
+    public async Task Should_CountEachMonth_When_PurchaseIsSplit()
+    {
+        using var client = await SignUpAsync("ana@example.test");
+        var category = await CategoryIdAsync(client, "Lazer");
+
+        var response = await client.PostAsJsonAsync(
+            Path,
+            new { description = "TV", value = 100m, date = "2027-01-31", categoryId = category, installments = 3 });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var expected = new[] { ("2027-01-01", "2027-01-31", 33.34m), ("2027-02-01", "2027-02-28", 33.33m), ("2027-03-01", "2027-03-31", 33.33m) };
+        foreach (var (month, date, value) in expected)
+        {
+            var expense = (await MonthAsync(client, month)).GetProperty("expenses")[0];
+            Text(expense, "date").ShouldBe(date);
+            expense.GetProperty("value").GetDecimal().ShouldBe(value);
+            expense.GetProperty("installmentCount").GetInt32().ShouldBe(3);
+        }
+
+        (await MonthAsync(client, "2027-04-01")).GetProperty("total").GetDecimal().ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(100, 1)]
+    [InlineData(100, 49)]
+    [InlineData(0.02, 3)]
+    public async Task Should_Reject_When_InstallmentsAreInvalid(double value, int installments)
+    {
+        using var client = await SignUpAsync("ana@example.test");
+        var category = await CategoryIdAsync(client, "Lazer");
+
+        var response = await client.PostAsJsonAsync(
+            Path,
+            new { description = "TV", value, date = "2027-05-01", categoryId = category, installments });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("?allInstallments=true", -1)]
+    public async Task Should_DeleteOneOrAllInstallments(string query, int remaining)
+    {
+        using var client = await SignUpAsync("ana@example.test");
+        var category = await CategoryIdAsync(client, "Lazer");
+        var response = await client.PostAsJsonAsync(
+            Path,
+            new { description = "TV", value = 100m, date = "2027-05-10", categoryId = category, installments = 2 });
+        var id = Text(await response.Content.ReadFromJsonAsync<JsonElement>(), "id");
+
+        (await client.DeleteAsync($"{Path}/{id}{query}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await MonthAsync(client, "2027-05-01")).GetProperty("total").GetDecimal().ShouldBe(0);
+        (await MonthAsync(client, "2027-06-01")).GetProperty("total").GetDecimal()
+            .ShouldBe(remaining == 0 ? 50m : 0m);
+    }
+
     public void Dispose()
     {
         factory.Dispose();

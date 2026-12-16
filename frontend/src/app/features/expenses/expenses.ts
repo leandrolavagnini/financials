@@ -1,6 +1,15 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, max, maxLength, min, required } from '@angular/forms/signals';
+import {
+  applyWhen,
+  form,
+  FormField,
+  max,
+  maxLength,
+  min,
+  required,
+  validate,
+} from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -17,6 +26,8 @@ export interface Expense {
   date: string;
   categoryId: string;
   source: 'Manual' | 'Import';
+  installmentNumber: number | null;
+  installmentCount: number | null;
 }
 
 export interface MonthlyExpenses {
@@ -26,6 +37,7 @@ export interface MonthlyExpenses {
 
 const URL = '/api/variable-expenses';
 const MAXIMUM = 999_999_999_999.99;
+const MAX_INSTALLMENTS = 48;
 const MESSAGES = {
   404: 'Essa despesa não existe mais.',
   422: 'Essa categoria não está disponível.',
@@ -68,6 +80,44 @@ export class Expenses {
     max(path.value, MAXIMUM, { message: 'O valor é alto demais.' });
     required(path.date, { message: 'Informe a data.' });
     required(path.categoryId, { message: 'Escolha a categoria.' });
+    applyWhen(
+      path,
+      ({ value }) => value().installment,
+      (split) => {
+        required(split.installments, { message: 'Informe o número de parcelas.' });
+        min(split.installments, 2, { message: 'São pelo menos 2 parcelas.' });
+        max(split.installments, MAX_INSTALLMENTS, {
+          message: `São no máximo ${MAX_INSTALLMENTS} parcelas.`,
+        });
+        validate(split.installments, ({ value }) => {
+          const count = value();
+          return count === null || Number.isInteger(count)
+            ? undefined
+            : { kind: 'integer', message: 'Informe um número inteiro.' };
+        });
+      },
+    );
+  });
+
+  protected readonly installmentHint = computed(() => {
+    const { installment, installments, value } = this.draft();
+
+    if (!installment || !value || !installments || !Number.isInteger(installments)) {
+      return '';
+    }
+
+    if (installments < 2 || installments > MAX_INSTALLMENTS) {
+      return '';
+    }
+
+    const cents = Math.round(value * 100);
+    const share = Math.floor(cents / installments);
+    const first = cents - share * (installments - 1);
+    const rest = `${installments - 1}x de ${formatMoney(share / 100)}`;
+
+    return first === share
+      ? `${installments}x de ${formatMoney(share / 100)}, uma por mês a partir da data.`
+      : `1x de ${formatMoney(first / 100)} e ${rest}, uma por mês a partir da data.`;
   });
 
   protected rowOptions(expense: Expense) {
@@ -123,6 +173,8 @@ export class Expenses {
       value: expense.value,
       date: expense.date,
       categoryId: expense.categoryId,
+      installment: false,
+      installments: null,
     });
   }
 
@@ -150,23 +202,30 @@ export class Expenses {
       return;
     }
 
-    const body = this.draft();
+    const { installment, installments, ...body } = this.draft();
     const editing = this.editing();
+    const split = !editing && installment ? installments : null;
     const request = editing
       ? this.http.put(`${URL}/${editing.id}`, body)
-      : this.http.post(URL, body);
+      : this.http.post(URL, split ? { ...body, installments: split } : body);
 
     if (await this.send(request)) {
       this.editing.set(null);
       this.expenseForm().reset(emptyDraft());
-      this.success.set(`Despesa salva em ${formatMonth(body.date)}.`);
+      this.success.set(
+        split
+          ? `Compra lançada em ${split} parcelas, a partir de ${formatMonth(body.date)}.`
+          : `Despesa salva em ${formatMonth(body.date)}.`,
+      );
     }
   }
 
-  protected async remove(expense: Expense): Promise<void> {
-    if (await this.send(this.http.delete(`${URL}/${expense.id}`))) {
+  protected async remove(expense: Expense, allInstallments = false): Promise<void> {
+    const query = allInstallments ? '?allInstallments=true' : '';
+
+    if (await this.send(this.http.delete(`${URL}/${expense.id}${query}`))) {
       this.removing.set('');
-      this.success.set('Despesa excluída.');
+      this.success.set(allInstallments ? 'Parcelas excluídas.' : 'Despesa excluída.');
     }
   }
 
@@ -200,5 +259,7 @@ function emptyDraft() {
     value: null as number | null,
     date: `${currentMonth(today)}-${String(today.getDate()).padStart(2, '0')}`,
     categoryId: '',
+    installment: false,
+    installments: null as number | null,
   };
 }

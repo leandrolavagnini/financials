@@ -28,16 +28,22 @@ public sealed class VariableExpenseService(ApplicationDbContext context) : IVari
             return new(BudgetStatus.InactiveCategory);
         }
 
-        var expense = new VariableExpense
-        {
-            Description = data.Description.Trim(),
-            Value = data.Value,
-            Date = data.Date,
-            CategoryId = data.CategoryId
-        };
-        context.VariableExpenses.Add(expense);
+        var description = data.Description.Trim();
+        IReadOnlyList<VariableExpense> expenses = data.Installments is { } installments
+            ? VariableExpense.Split(description, data.Value, data.Date, data.CategoryId, installments)
+            :
+            [
+                new VariableExpense
+                {
+                    Description = description,
+                    Value = data.Value,
+                    Date = data.Date,
+                    CategoryId = data.CategoryId
+                }
+            ];
+        context.VariableExpenses.AddRange(expenses);
         await context.SaveChangesAsync(cancellationToken);
-        return new(BudgetStatus.Success, Describe(expense));
+        return new(BudgetStatus.Success, Describe(expenses[0]));
     }
 
     public async Task<BudgetResult<Expense>> UpdateAsync(Guid id, ExpenseData data, CancellationToken cancellationToken)
@@ -63,7 +69,7 @@ public sealed class VariableExpenseService(ApplicationDbContext context) : IVari
         return new(BudgetStatus.Success, Describe(expense));
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid id, bool allInstallments, CancellationToken cancellationToken)
     {
         var expense = await FindAsync(id, cancellationToken);
 
@@ -72,13 +78,31 @@ public sealed class VariableExpenseService(ApplicationDbContext context) : IVari
             return false;
         }
 
-        context.VariableExpenses.Remove(expense);
+        if (allInstallments && expense.InstallmentGroupId is { } groupId)
+        {
+            context.VariableExpenses.RemoveRange(await context.VariableExpenses
+                .Where(item => item.InstallmentGroupId == groupId)
+                .ToListAsync(cancellationToken));
+        }
+        else
+        {
+            context.VariableExpenses.Remove(expense);
+        }
+
         await context.SaveChangesAsync(cancellationToken);
         return true;
     }
 
     private static Expense Describe(VariableExpense expense) =>
-        new(expense.Id, expense.Description, expense.Value, expense.Date, expense.CategoryId, expense.Source);
+        new(
+            expense.Id,
+            expense.Description,
+            expense.Value,
+            expense.Date,
+            expense.CategoryId,
+            expense.Source,
+            expense.InstallmentNumber,
+            expense.InstallmentCount);
 
     private Task<VariableExpense?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.VariableExpenses.SingleOrDefaultAsync(expense => expense.Id == id, cancellationToken);
