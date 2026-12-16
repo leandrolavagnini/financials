@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-financials}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -23,14 +23,16 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Database: Host=postgres;Database=${POSTGRES_DB:-financials};Username=${POSTGRES_USER:-financials};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in the .env file}
+      DataProtection__KeysPath: /app/keys
       Logs__File__Path: /app/logs/log-.json
       Logs__Database__Enabled: ${LOGS_DATABASE_ENABLED:-false}
       Logs__Seq__Enabled: ${LOGS_SEQ_ENABLED:-false}
       Logs__Seq__Url: ${LOGS_SEQ_URL:-http://localhost:5341}
     ports:
-      - "127.0.0.1:${API_PORT:-8080}:8080"
+      - "127.0.0.1:${API_PORT:-8081}:8080"
     volumes:
       - api-logs:/app/logs
+      - api-keys:/app/keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -48,7 +50,7 @@ services:
   web:
     build: ./frontend
     ports:
-      - "127.0.0.1:${WEB_PORT:-4200}:8080"
+      - "127.0.0.1:${WEB_PORT:-4201}:8080"
     depends_on:
       api:
         condition: service_healthy
@@ -61,3 +63,4 @@ services:
 volumes:
   postgres-data:
   api-logs:
+  api-keys:

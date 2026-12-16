@@ -6,6 +6,8 @@ public sealed class VariableExpense : BasicEntity, IGroupOwned
 {
     public const int DescriptionMaxLength = 200;
 
+    public const int ImportKeyLength = 64;
+
     public Guid GroupId { get; set; }
 
     public required string Description { get; set; }
@@ -15,4 +17,8 @@ public sealed class VariableExpense : BasicEntity, IGroupOwned
     public required DateOnly Date { get; set; }
 
     public required Guid CategoryId { get; set; }
+
+    public ExpenseSource Source { get; set; } = ExpenseSource.Manual;
+
+    public string? ImportKey { get; set; }
 }

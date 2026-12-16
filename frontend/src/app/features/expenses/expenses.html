@@ -1,4 +1,7 @@
-<h1>Despesas variáveis</h1>
+<div class="heading">
+  <h1>Despesas variáveis</h1>
+  <a matButton="outlined" routerLink="/expenses/import" class="import">Importar fatura ou extrato</a>
+</div>
 
 <h2>{{ editing() ? 'Editar despesa' : 'Nova despesa' }}</h2>
 
@@ -66,7 +69,12 @@
     @for (expense of expenses.value().expenses; track expense.id) {
       <li>
         <div class="row">
-          <span class="name">{{ expense.description }}</span>
+          <span class="name">
+            {{ expense.description }}
+            @if (expense.source === 'Import') {
+              <span class="badge imported">Importada</span>
+            }
+          </span>
           <span class="value">{{ money(expense.value) }}</span>
         </div>
         <div class="muted">{{ day(expense.date) }} · {{ categoryName(expense.categoryId) }}</div>
@@ -87,7 +95,19 @@
           </div>
         } @else {
           <div class="actions">
-            <button matButton type="button" class="edit" (click)="edit(expense)">Editar</button>
+            <select
+              class="quick-category"
+              [attr.aria-label]="'Categoria de ' + expense.description"
+              [disabled]="submitting()"
+              (change)="recategorize(expense, $event)"
+            >
+              @for (category of rowOptions(expense); track category.id) {
+                <option [value]="category.id" [selected]="category.id === expense.categoryId">
+                  {{ category.name }}
+                </option>
+              }
+            </select>
+            <button matButton type="button" class="edit") (click)="edit(expense)">Editar</button>
             <button matButton type="button" class="remove" (click)="askRemoval(expense)">
               Excluir
             </button>

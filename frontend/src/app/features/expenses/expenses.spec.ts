@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { currentMonth } from '../budget/format';
 import { page } from '../budget/testing';
 import { Expenses } from './expenses';
@@ -23,13 +24,14 @@ describe('Expenses', () => {
     value: 250.5,
     date: '2027-05-10',
     categoryId: 'old',
+    source: 'Manual',
   };
   const month = { total: 250.5, expenses: [market] };
   const empty = { total: 0, expenses: [] };
 
   async function render(body: object = month): Promise<void> {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Expenses);
@@ -130,4 +132,57 @@ describe('Expenses', () => {
     await ui.flush('/api/variable-expenses', empty);
     expect(ui.text('.success')).toBe('Despesa excluída.');
   });
+  it('links to the statement import', async () => {
+    await render();
+
+    expect(element.querySelector('.import')!.getAttribute('href')).toBe('/expenses/import');
+  });
+
+  it('marks only the imported expenses', async () => {
+    await render({
+      total: 30,
+      expenses: [market, { ...market, id: '2', description: 'Uber', source: 'Import' }],
+    });
+
+    expect(ui.texts('.list .name')).toEqual(['Mercado', 'Uber Importada']);
+    expect(ui.texts('.badge')).toEqual(['Importada']);
+  });
+
+  it('changes the category from the row, keeping the other fields', async () => {
+    await render({ total: 40, expenses: [{ ...market, source: 'Import' }] });
+
+    await ui.type('.quick-category', 'food');
+    const request = http.expectOne({ method: 'PUT', url: '/api/variable-expenses/1' });
+
+    expect(request.request.body).toEqual({
+      description: 'Mercado',
+      value: 250.5,
+      date: '2027-05-10',
+      categoryId: 'food',
+    });
+    request.flush({});
+    await ui.settle();
+    await ui.flush('/api/variable-expenses', month);
+    expect(ui.text('.success')).toBe('Categoria alterada.');
+  });
+
+  it('lists the deactivated category of the row among the options', async () => {
+    await render();
+
+    expect(ui.texts('.quick-category option')).toEqual(['Alimentação', 'Antiga']);
+  });
+
+  it('restores the row category when the change cannot be saved', async () => {
+    await render();
+
+    await ui.type('.quick-category', 'food');
+    http
+      .expectOne({ method: 'PUT', url: '/api/variable-expenses/1' })
+      .flush({}, { status: 500, statusText: 'Error' });
+    await ui.settle();
+
+    expect(ui.text('.failure')).toContain('Não foi possível salvar');
+    expect(element.querySelector<HTMLSelectElement>('.quick-category')!.value).toBe('old');
+  });
+
 });

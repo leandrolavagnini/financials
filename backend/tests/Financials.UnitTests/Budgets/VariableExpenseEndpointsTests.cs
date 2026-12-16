@@ -163,6 +163,48 @@ public sealed class VariableExpenseEndpointsTests : IDisposable
         other.GetProperty("categories").GetArrayLength().ShouldBe(0);
     }
 
+    [Fact]
+    public async Task Should_ReportManualSource_When_ExpenseIsTypedByHand()
+    {
+        using var client = await SignUpAsync("ana@example.test");
+        var category = await CategoryIdAsync(client, "Lazer");
+        await CreateAsync(client, category, "2027-05-10");
+
+        var month = await MonthAsync(client, "2027-05-01");
+
+        Text(month.GetProperty("expenses")[0], "source").ShouldBe("Manual");
+    }
+
+    [Fact]
+    public async Task Should_KeepSourceAndImportKey_When_AnImportedExpenseIsEdited()
+    {
+        using var client = await SignUpAsync("ana@example.test");
+        var category = await CategoryIdAsync(client, "Lazer");
+        var other = await CategoryIdAsync(client, "Outros");
+        var id = await CreateAsync(client, category, "2027-05-10");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().VariableExpenses
+                .IgnoreQueryFilters()
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(expense => expense.Source, Financials.Domain.Budgets.ExpenseSource.Import)
+                    .SetProperty(expense => expense.ImportKey, "key-1"));
+        }
+
+        var response = await client.PutAsJsonAsync($"{Path}/{id}", Body(other, "2027-05-11"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var edited = (await MonthAsync(client, "2027-05-01")).GetProperty("expenses")[0];
+        Text(edited, "source").ShouldBe("Import");
+        Text(edited, "categoryId").ShouldBe(other);
+        await using var check = factory.Services.CreateAsyncScope();
+        var stored = await check.ServiceProvider.GetRequiredService<ApplicationDbContext>().VariableExpenses
+            .IgnoreQueryFilters()
+            .SingleAsync();
+        stored.ImportKey.ShouldBe("key-1");
+        stored.Date.ShouldBe(new DateOnly(2027, 5, 11));
+    }
+
     public void Dispose()
     {
         factory.Dispose();

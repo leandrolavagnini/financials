@@ -1,0 +1,75 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-backend:
+    name: Testes Backend
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependências
+        run: dotnet restore backend/Financials.slnx
+
+      - name: Build
+        run: dotnet build backend/Financials.slnx --no-restore -c Release
+
+      - name: Executar testes
+        run: dotnet test backend/Financials.slnx --no-build -c Release
+
+  test-frontend:
+    name: Testes Frontend
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+        working-directory: frontend
+
+      - name: Executar testes
+        run: npm test -- --watch=false
+        working-directory: frontend
+
+  deploy:
+    name: Deploy VPS
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.VPS_DEPLOY_PATH }}
+            git pull origin main
+            docker compose -f docker-compose.prod.yml up -d --build --wait
+            echo "--- Containers rodando ---"
+            docker compose -f docker-compose.prod.yml ps
+            echo "--- Health check ---"
+            curl -fsS "http://$(docker compose -f docker-compose.prod.yml port web 8080)/health"

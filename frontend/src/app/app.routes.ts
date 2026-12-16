@@ -25,9 +25,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/expenses/expenses').then((m) => m.Expenses),
       },
       {
+        path: 'expenses/import',
+        title: `Importar - ${APP_NAME}`,
+        loadComponent: () =>
+          import('./features/import/statement-import').then((m) => m.StatementImport),
+      },
+      {
         path: 'budget',
         title: `Orçamento - ${APP_NAME}`,
         loadComponent: () => import('./features/budget/budget').then((m) => m.Budget),
+      },
+      {
+        path: 'ai',
+        title: `IA - ${APP_NAME}`,
+        loadComponent: () => import('./features/ai/ai-settings').then((m) => m.AiSettings),
       },
       {
         path: 'group',

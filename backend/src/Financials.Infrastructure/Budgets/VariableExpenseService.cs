@@ -78,7 +78,7 @@ public sealed class VariableExpenseService(ApplicationDbContext context) : IVari
     }
 
     private static Expense Describe(VariableExpense expense) =>
-        new(expense.Id, expense.Description, expense.Value, expense.Date, expense.CategoryId);
+        new(expense.Id, expense.Description, expense.Value, expense.Date, expense.CategoryId, expense.Source);
 
     private Task<VariableExpense?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.VariableExpenses.SingleOrDefaultAsync(expense => expense.Id == id, cancellationToken);

@@ -4,6 +4,7 @@ import { form, FormField, max, maxLength, min, required } from '@angular/forms/s
 import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
 import { describeFailure } from '../budget/failure';
 import { currentMonth, formatMoney, formatMonth, toIsoDate } from '../budget/format';
@@ -15,6 +16,7 @@ export interface Expense {
   value: number;
   date: string;
   categoryId: string;
+  source: 'Manual' | 'Import';
 }
 
 export interface MonthlyExpenses {
@@ -31,7 +33,7 @@ const MESSAGES = {
 
 @Component({
   selector: 'app-expenses',
-  imports: [FormField, MatButton, MatError, MatFormField, MatInput, MatLabel],
+  imports: [FormField, MatButton, MatError, MatFormField, MatInput, MatLabel, RouterLink],
   templateUrl: './expenses.html',
   styleUrls: ['../budget/budget.scss', './expenses.scss'],
 })
@@ -67,6 +69,33 @@ export class Expenses {
     required(path.date, { message: 'Informe a data.' });
     required(path.categoryId, { message: 'Escolha a categoria.' });
   });
+
+  protected rowOptions(expense: Expense) {
+    const list = this.categories.hasValue() ? this.categories.value() : [];
+    return list.filter((category) => category.isActive || category.id === expense.categoryId);
+  }
+
+  protected async recategorize(expense: Expense, event: Event): Promise<void> {
+    const field = event.target as HTMLSelectElement;
+    const categoryId = field.value;
+
+    if (categoryId === '' || categoryId === expense.categoryId) {
+      return;
+    }
+
+    const body = {
+      description: expense.description,
+      value: expense.value,
+      date: expense.date,
+      categoryId,
+    };
+
+    if (await this.send(this.http.put(`${URL}/${expense.id}`, body))) {
+      this.success.set('Categoria alterada.');
+    } else {
+      field.value = expense.categoryId;
+    }
+  }
 
   protected categoryName(id: string): string {
     const list = this.categories.hasValue() ? this.categories.value() : [];

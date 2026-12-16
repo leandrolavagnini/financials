@@ -1,0 +1,67 @@
+name: financials
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-financials}
+      POSTGRES_USER: ${POSTGRES_USER:-financials}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Host=postgres;Database=${POSTGRES_DB:-financials};Username=${POSTGRES_USER:-financials};Password=${POSTGRES_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in the .env file}
+      Database__ApplyMigrationsOnStartup: "true"
+      Auth__RefreshCookie__Secure: ${AUTH_COOKIE_SECURE:-false}
+      DataProtection__KeysPath: /app/keys
+      Logs__File__Path: /app/logs/log-.json
+      Logs__Database__Enabled: ${LOGS_DATABASE_ENABLED:-false}
+      Logs__Seq__Enabled: ${LOGS_SEQ_ENABLED:-false}
+      Logs__Seq__Url: ${LOGS_SEQ_URL:-http://localhost:5341}
+    volumes:
+      - api-logs:/app/logs
+      - api-keys:/app/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\r\nHost:localhost\r\nConnection:close\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${PUBLIC_PORT:-8081}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  api-logs:
+  api-keys:

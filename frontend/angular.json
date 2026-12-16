@@ -70,7 +70,8 @@
         },
         "serve": {
           "options": {
-            "proxyConfig": "proxy.conf.json"
+            "proxyConfig": "proxy.conf.json",
+            "port": 4201
           },
           "builder": "@angular/build:dev-server",
           "configurations": {

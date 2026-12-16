@@ -12,7 +12,10 @@ public sealed class VariableExpenseConfiguration : IEntityTypeConfiguration<Vari
         builder.Property(expense => expense.Id).ValueGeneratedNever();
         builder.Property(expense => expense.Description).HasMaxLength(VariableExpense.DescriptionMaxLength);
         builder.Property(expense => expense.Value).HasPrecision(14, 2);
+        builder.Property(expense => expense.Source).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ExpenseSource.Manual);
+        builder.Property(expense => expense.ImportKey).HasMaxLength(VariableExpense.ImportKeyLength);
         builder.HasIndex(expense => new { expense.GroupId, expense.Date });
+        builder.HasIndex(expense => new { expense.GroupId, expense.ImportKey });
         builder.HasOne<HouseholdGroup>()
             .WithMany()
             .HasForeignKey(expense => expense.GroupId)

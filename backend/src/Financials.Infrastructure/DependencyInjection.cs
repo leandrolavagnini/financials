@@ -1,15 +1,20 @@
 using System.Text;
 using Financials.Application.Abstractions;
+using Financials.Application.Ai;
 using Financials.Application.Authentication;
 using Financials.Application.Budgets;
 using Financials.Application.Households;
+using Financials.Application.Imports;
+using Financials.Infrastructure.Ai;
 using Financials.Infrastructure.Auditing;
 using Financials.Infrastructure.Authentication;
 using Financials.Infrastructure.Budgets;
 using Financials.Infrastructure.Households;
 using Financials.Infrastructure.Identity;
+using Financials.Infrastructure.Imports;
 using Financials.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -58,9 +63,48 @@ public static class DependencyInjection
         services.AddScoped<IInvestmentRateService, InvestmentRateService>();
         services.AddScoped<IVariableExpenseService, VariableExpenseService>();
         services.AddScoped<ISummaryService, SummaryService>();
+        services.AddAiSettings(configuration);
         services.AddJwtAuthentication(configuration);
 
         return services;
+    }
+
+    private static void AddAiSettings(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AiProvidersOptions>(configuration.GetSection(AiProvidersOptions.SectionName));
+
+        var dataProtection = services.AddDataProtection().SetApplicationName("Financials");
+        var keysPath = configuration["DataProtection:KeysPath"];
+
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+
+        services.AddSingleton<AiKeyProtector>();
+        services.AddScoped<IAiSettingsService, AiSettingsService>();
+        services.AddScoped<IAiGateway, AiGateway>();
+        services.AddScoped<CsvColumnMapper>();
+        services.AddScoped<PdfStatementReader>();
+        services.AddScoped<StatementClassifier>();
+        services.AddScoped<IStatementImportService, StatementImportService>();
+        services.AddAiClient<AnthropicClient>(options => options.Anthropic.BaseUrl);
+        services.AddAiClient<OpenAiClient>(options => options.OpenAi.BaseUrl);
+        services.AddAiClient<GeminiClient>(options => options.Gemini.BaseUrl);
+    }
+
+    private static void AddAiClient<TClient>(
+        this IServiceCollection services,
+        Func<AiProvidersOptions, string> baseUrl)
+        where TClient : AiClientBase
+    {
+        services.AddHttpClient<TClient>((provider, client) =>
+        {
+            var url = baseUrl(provider.GetRequiredService<IOptions<AiProvidersOptions>>().Value);
+            client.BaseAddress = new Uri(url.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromMinutes(5);
+        });
+        services.AddTransient<IAiClient>(provider => provider.GetRequiredService<TClient>());
     }
 
     private static void AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)

@@ -1,0 +1,173 @@
+<h1>Importar fatura ou extrato</h1>
+
+@if (created() !== null) {
+  <p class="success" role="status">
+    {{ created() === 1 ? '1 despesa criada.' : created() + ' despesas criadas.' }}
+  </p>
+  <div class="actions">
+    <a matButton="filled" routerLink="/expenses" class="to-expenses">Ver despesas</a>
+    <button matButton="outlined" type="button" class="again" (click)="again()">
+      Importar outro arquivo
+    </button>
+  </div>
+} @else if (rows().length === 0) {
+  <p class="lead">
+    Envie uma fatura de cartão ou um extrato em PDF, CSV ou OFX. A IA identifica os gastos e
+    sugere a categoria de cada um, e você revisa tudo antes de salvar.
+  </p>
+  <p class="notice">
+    Arquivos PDF são enviados inteiros a {{ providerName() }}. Em CSV e OFX, vão só as descrições
+    dos lançamentos, sem datas nem valores, e, no CSV, o cabeçalho e as primeiras linhas para
+    identificar as colunas. O arquivo não é guardado.
+  </p>
+
+  @if (aiMissing()) {
+    <p class="failure ai-missing" role="alert">
+      A IA ainda não está configurada.
+      <a routerLink="/ai">Configurar a IA</a>
+    </p>
+  }
+
+  <form novalidate (submit)="analyze($event)">
+    <label class="file">
+      <span>Arquivo (PDF, CSV ou OFX, até 10 MB)</span>
+      <input
+        type="file"
+        [accept]="accept"
+        [disabled]="analyzing() || aiMissing()"
+        (change)="pick($event)"
+      />
+    </label>
+    @if (fileError()) {
+      <p class="failure file-error" role="alert">{{ fileError() }}</p>
+    }
+    <button
+      matButton="filled"
+      type="submit"
+      class="analyze"
+      [disabled]="analyzing() || aiMissing()"
+    >
+      {{ analyzing() ? 'Analisando…' : 'Analisar' }}
+    </button>
+    @if (analyzing()) {
+      <p role="status" class="waiting">
+        Analisando o arquivo. PDFs grandes podem levar alguns minutos.
+      </p>
+    }
+  </form>
+  <p class="failure analysis-failure" role="alert">{{ failure() }}</p>
+} @else {
+  <p class="lead">
+    Revise os lançamentos. Só os marcados viram despesas variáveis, no mês da data de cada um.
+  </p>
+
+  @if (omitted() > 0) {
+    <p class="notice omitted" role="status">
+      {{ omitted() === 1 ? '1 linha foi omitida' : omitted() + ' linhas foram omitidas' }}
+      por não ter data ou valor reconhecíveis.
+    </p>
+  }
+  @if (months().length > 1) {
+    <p class="notice months" role="status">
+      O arquivo tem lançamentos de {{ months().length }} meses ({{ months().join(', ') }}). Cada
+      despesa conta no mês da sua data.
+    </p>
+  }
+
+  <div class="toolbar">
+    <button matButton="outlined" type="button" class="mark-all" (click)="markAll(true)">
+      Marcar todos
+    </button>
+    <button matButton="outlined" type="button" class="unmark-all" (click)="markAll(false)">
+      Desmarcar todos
+    </button>
+  </div>
+
+  <ul class="preview">
+    @for (row of rows(); track $index; let index = $index) {
+      <li [class.off]="!row.selected">
+        <label class="pick">
+          <input
+            type="checkbox"
+            class="select"
+            [checked]="row.selected"
+            [attr.aria-label]="'Importar ' + row.description"
+            (change)="toggle(index, $event)"
+          />
+        </label>
+        <div class="fields">
+          <input
+            class="description"
+            type="text"
+            aria-label="Descrição"
+            [value]="row.description"
+            (input)="typed(index, 'description', $event)"
+          />
+          <input
+            class="date"
+            type="date"
+            aria-label="Data"
+            [value]="row.date"
+            (input)="typed(index, 'date', $event)"
+          />
+          <input
+            class="amount"
+            type="number"
+            step="0.01"
+            inputmode="decimal"
+            aria-label="Valor (R$)"
+            [value]="row.value ?? ''"
+            (input)="typedValue(index, $event)"
+          />
+          <select
+            class="category"
+            aria-label="Categoria"
+            [value]="row.categoryId"
+            (change)="chooseCategory(index, $event)"
+          >
+            <option value=""></option>
+            @for (category of options(); track category.id) {
+              <option [value]="category.id" [selected]="category.id === row.categoryId">
+                {{ category.name }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (row.status === 'Duplicate') {
+          <span class="badge duplicate">Duplicada</span>
+        } @else if (row.status === 'NotExpense') {
+          <span class="badge not-expense">Não é gasto: {{ row.reason }}</span>
+        }
+        @if (attempted() && rowError(row); as problem) {
+          <p class="failure row-error" role="alert">{{ problem }}</p>
+        }
+      </li>
+    }
+  </ul>
+
+  <p class="failure confirm-failure" role="alert">{{ failure() }}</p>
+  @if (attempted() && selectedCount() === 0) {
+    <p class="failure none-selected" role="alert">Marque ao menos um lançamento.</p>
+  }
+
+  <div class="actions">
+    <button
+      matButton="filled"
+      type="button"
+      class="confirm"
+      [disabled]="confirming() || selectedCount() === 0"
+      (click)="confirm()"
+    >
+      {{ confirming() ? 'Salvando…' : 'Salvar ' + selectedCount() + (selectedCount() === 1 ? ' despesa' : ' despesas') }}
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      class="discard"
+      [disabled]="confirming()"
+      (click)="discard()"
+    >
+      Cancelar
+    </button>
+  </div>
+}

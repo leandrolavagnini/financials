@@ -36,6 +36,8 @@ app.MapHealthChecks("/health");
 app.MapAuthentication();
 app.MapHousehold();
 app.MapBudget();
+app.MapAiSettings();
+app.MapStatementImports();
 
 if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {

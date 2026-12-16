@@ -1,4 +1,5 @@
 using Financials.Application.Abstractions;
+using Financials.Domain.Ai;
 using Financials.Domain.Budgets;
 using Financials.Domain.Households;
 using Financials.Infrastructure.Households;
@@ -25,6 +26,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<InvestmentRate> InvestmentRates => Set<InvestmentRate>();
 
     public DbSet<VariableExpense> VariableExpenses => Set<VariableExpense>();
+
+    public DbSet<AiSettings> AiSettings => Set<AiSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

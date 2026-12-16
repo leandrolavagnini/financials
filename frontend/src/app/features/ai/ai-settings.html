@@ -1,0 +1,123 @@
+<h1>Inteligência artificial</h1>
+<p class="lead">
+  A importação de faturas e extratos usa um provedor de IA com a chave de API do grupo. Todos os
+  membros usam a mesma configuração, e os arquivos enviados para análise são mandados ao provedor
+  escolhido.
+</p>
+
+@if (settings.hasValue()) {
+  <p class="state" role="status">
+    @if (settings.value().configured) {
+      Configurado: {{ providerLabel() }}, modelo {{ settings.value().model }}, chave terminada em
+      <strong>{{ settings.value().keySuffix }}</strong>.
+    } @else if (settings.value().keyUnreadable) {
+      A chave salva não pode mais ser lida. Informe a chave de novo.
+    } @else {
+      A IA ainda não está configurada.
+    }
+  </p>
+
+  <form novalidate (submit)="save($event)">
+    <mat-form-field appearance="outline">
+      <mat-label>Provedor</mat-label>
+      <select matNativeControl [formField]="aiForm.provider" (change)="changeProvider($event)">
+        @for (provider of providers; track provider.value) {
+          <option [value]="provider.value">{{ provider.label }}</option>
+        }
+      </select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Modelo</mat-label>
+      <input matInput autocomplete="off" [formField]="aiForm.model" />
+      @if (aiForm.model().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Chave de API</mat-label>
+      <input
+        matInput
+        type="password"
+        autocomplete="new-password"
+        spellcheck="false"
+        [formField]="aiForm.apiKey"
+      />
+      @if (hasSavedKey()) {
+        <mat-hint>Deixe em branco para manter a chave salva.</mat-hint>
+      }
+      @if (aiForm.apiKey().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    @if (confirmingRemoval()) {
+      <div class="confirmation" role="alertdialog" aria-labelledby="removal-text">
+        <p id="removal-text">
+          Remover a configuração de IA do grupo? A chave será apagada e a importação deixa de
+          funcionar até uma nova chave ser informada.
+        </p>
+        <div class="actions">
+          <button
+            matButton="filled"
+            type="button"
+            class="confirm-removal"
+            [disabled]="busy()"
+            (click)="remove()"
+          >
+            Remover
+          </button>
+          <button
+            matButton="outlined"
+            type="button"
+            class="cancel-removal"
+            [disabled]="busy()"
+            (click)="cancelRemoval()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="actions">
+        <button matButton="filled" type="submit" class="save" [disabled]="busy()">Salvar</button>
+        <button
+          matButton="outlined"
+          type="button"
+          class="test"
+          [disabled]="busy()"
+          (click)="test()"
+        >
+          {{ busy() ? 'Aguarde…' : 'Testar' }}
+        </button>
+        @if (settings.value().configured || settings.value().keyUnreadable) {
+          <button
+            matButton="outlined"
+            type="button"
+            class="remove"
+            [disabled]="busy()"
+            (click)="askRemoval()"
+          >
+            Remover
+          </button>
+        }
+      </div>
+    }
+  </form>
+} @else if (settings.error()) {
+  <p class="failure" role="alert">Não foi possível carregar a configuração.</p>
+  <button matButton="outlined" type="button" class="retry" (click)="settings.reload()">
+    Tentar de novo
+  </button>
+} @else {
+  <p role="status">Carregando…</p>
+}
+
+@if (testResult(); as result) {
+  <p class="test-result" [class.success]="result.ok" [class.failure]="!result.ok" role="status">
+    {{ result.text }}
+  </p>
+}
+<p class="success" role="status">{{ success() }}</p>
+<p class="failure" role="alert">{{ failure() }}</p>
