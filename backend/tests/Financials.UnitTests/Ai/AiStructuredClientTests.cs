@@ -34,11 +34,11 @@ public sealed class AiStructuredClientTests
         Schema);
 
     [Fact]
-    public async Task Should_SendPdfAndForceToolOutput_ToAnthropic()
+    public async Task Should_SendPdfAndJsonSchema_ToAnthropic()
     {
         var handler = new StubHandler(
             HttpStatusCode.OK,
-            """{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"entries","input":{"items":[1]}}]}""");
+            """{"stop_reason":"end_turn","content":[{"type":"thinking","thinking":""},{"type":"text","text":"{\"items\":[1]}"}]}""");
         var client = new AnthropicClient(Http(handler), new ListLogger<AnthropicClient>());
 
         var text = await client.CompleteAsync(new AiCredentials("claude-x", Key), Prompt, CancellationToken.None);
@@ -50,10 +50,12 @@ public sealed class AiStructuredClientTests
         content[0]!["source"]!["media_type"]!.GetValue<string>().ShouldBe("application/pdf");
         content[0]!["source"]!["data"]!.GetValue<string>().ShouldBe(PdfBase64);
         content[1]!["text"]!.GetValue<string>().ShouldBe("user text");
-        body["tools"]![0]!["name"]!.GetValue<string>().ShouldBe("entries");
-        body["tools"]![0]!["input_schema"]!["type"]!.GetValue<string>().ShouldBe("object");
-        body["tool_choice"]!["name"]!.GetValue<string>().ShouldBe("entries");
-        body["max_tokens"]!.GetValue<int>().ShouldBe(4000);
+        var format = body["output_config"]!["format"]!;
+        format["type"]!.GetValue<string>().ShouldBe("json_schema");
+        format["schema"]!["type"]!.GetValue<string>().ShouldBe("object");
+        body["tools"].ShouldBeNull();
+        body["tool_choice"].ShouldBeNull();
+        body["max_tokens"]!.GetValue<int>().ShouldBe(8000);
     }
 
     [Fact]
@@ -101,8 +103,8 @@ public sealed class AiStructuredClientTests
     }
 
     [Theory]
-    [InlineData("anthropic", """{"stop_reason":"max_tokens","content":[{"type":"tool_use","input":{"items":["SECRET-STATEMENT-CONTENT"]}}]}""")]
-    [InlineData("anthropic", """{"stop_reason":"end_turn","content":[{"type":"text","text":"SECRET-STATEMENT-CONTENT"}]}""")]
+    [InlineData("anthropic", """{"stop_reason":"max_tokens","content":[{"type":"text","text":"SECRET-STATEMENT-CONTENT"}]}""")]
+    [InlineData("anthropic", """{"stop_reason":"end_turn","content":[{"type":"thinking","thinking":"SECRET-STATEMENT-CONTENT"}]}""")]
     [InlineData("anthropic", """{"content":[]}""")]
     [InlineData("openai", """{"choices":[{"finish_reason":"length","message":{"content":"{\"items\":[\"SECRET-STATEMENT-CONTENT"}}]}""")]
     [InlineData("openai", """{"choices":[{"finish_reason":"stop","message":{"content":null,"refusal":"SECRET-STATEMENT-CONTENT"}}]}""")]
@@ -164,7 +166,7 @@ public sealed class AiStructuredClientTests
         text.ShouldBe("ok");
         var body = JsonNode.Parse(handler.Body!)!;
         body["tools"].ShouldBeNull();
-        body["tool_choice"].ShouldBeNull();
+        body["output_config"].ShouldBeNull();
         body["messages"]![0]!["content"]!.AsArray().Count.ShouldBe(1);
     }
 

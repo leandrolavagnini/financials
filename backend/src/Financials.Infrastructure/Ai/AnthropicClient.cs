@@ -9,6 +9,8 @@ namespace Financials.Infrastructure.Ai;
 public sealed class AnthropicClient(HttpClient httpClient, ILogger<AnthropicClient> logger)
     : AiClientBase(httpClient, logger)
 {
+    private const int ThinkingHeadroom = 4000;
+
     public override AiProvider Provider => AiProvider.Anthropic;
 
     protected override HttpRequestMessage BuildRequest(AiCredentials credentials, AiPrompt prompt)
@@ -50,13 +52,11 @@ public sealed class AnthropicClient(HttpClient httpClient, ILogger<AnthropicClie
 
         if (prompt.Schema is { } schema)
         {
-            body["tools"] = new JsonArray(new JsonObject
+            body["max_tokens"] = prompt.MaxOutputTokens + ThinkingHeadroom;
+            body["output_config"] = new JsonObject
             {
-                ["name"] = schema.Name,
-                ["description"] = "Return the result in this structure.",
-                ["input_schema"] = schema.Schema.DeepClone()
-            });
-            body["tool_choice"] = new JsonObject { ["type"] = "tool", ["name"] = schema.Name };
+                ["format"] = new JsonObject { ["type"] = "json_schema", ["schema"] = schema.Schema.DeepClone() }
+            };
         }
 
         return body;
@@ -66,9 +66,8 @@ public sealed class AnthropicClient(HttpClient httpClient, ILogger<AnthropicClie
     {
         var truncated = response?["stop_reason"]?.GetValue<string>() == "max_tokens";
         var blocks = response?["content"]?.AsArray();
-        var wanted = prompt.Schema is null ? "text" : "tool_use";
-        var block = blocks?.FirstOrDefault(candidate => candidate?["type"]?.GetValue<string>() == wanted);
-        var text = prompt.Schema is null ? block?["text"]?.GetValue<string>() : block?["input"]?.ToJsonString();
+        var block = blocks?.FirstOrDefault(candidate => candidate?["type"]?.GetValue<string>() == "text");
+        var text = block?["text"]?.GetValue<string>();
         return new AiReply(text, truncated);
     }
 }
