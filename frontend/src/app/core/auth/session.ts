@@ -46,6 +46,12 @@ export class Session {
     this.token.set(response.accessToken);
   }
 
+  async register(email: string, password: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post('/api/auth/register', { email, password }, { timeout: REQUEST_TIMEOUT }),
+    );
+  }
+
   async restore(): Promise<void> {
     await this.refresh().catch(() => false);
   }

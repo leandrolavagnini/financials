@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Session } from '../../core/auth/session';
 import { Login } from './login';
 
@@ -19,7 +19,7 @@ describe('Login', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Session, useValue: { login } },
-        { provide: Router, useValue: { navigateByUrl } },
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -30,6 +30,7 @@ describe('Login', () => {
         },
       ],
     });
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(navigateByUrl);
     fixture = TestBed.createComponent(Login);
     element = fixture.nativeElement;
     await fixture.whenStable();
@@ -118,6 +119,10 @@ describe('Login', () => {
     expect(failure()).toBe(message);
     await submit();
     expect(login).toHaveBeenCalledTimes(2);
+  });
+
+  it('links to the sign up page', () => {
+    expect(element.querySelector('a[href="/register"]')).not.toBeNull();
   });
 
   it('offers the theme choice', () => {

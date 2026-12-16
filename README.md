@@ -30,7 +30,7 @@ A aplicação web é servida por nginx, que repassa `/api` para a API. As duas f
 
 ### Criar o primeiro usuário
 
-Não há tela de cadastro. Crie o usuário pela API:
+Na aplicação web, use **Criar conta** na tela de login. Se preferir, crie pela API:
 
 1. Abra http://localhost:8081/swagger.
 2. Em `POST /api/auth/register`, clique em **Try it out**.

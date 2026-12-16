@@ -10,6 +10,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
+    path: 'register',
+    title: `Criar conta - ${APP_NAME}`,
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/register/register').then((m) => m.Register),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),

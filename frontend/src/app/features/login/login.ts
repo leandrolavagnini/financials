@@ -5,7 +5,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatError, MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { APP_NAME } from '../../app-info';
@@ -25,6 +25,7 @@ import { ThemeSelector } from '../../core/theme/theme-selector';
     MatLabel,
     MatProgressSpinner,
     MatSuffix,
+    RouterLink,
     ThemeSelector,
   ],
   templateUrl: './login.html',

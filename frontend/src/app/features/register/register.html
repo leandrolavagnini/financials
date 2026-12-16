@@ -1,0 +1,81 @@
+<div class="brand">
+  <span class="brand-name">{{ appName }}</span>
+  <div class="blocks" aria-hidden="true">
+    <span class="block block-secondary"></span>
+    <span class="block block-tertiary"></span>
+    <span class="block block-outline"></span>
+    <span class="block block-base"></span>
+  </div>
+</div>
+
+<main class="panel">
+  <app-theme-selector class="theme" />
+
+  <form class="form" novalidate (submit)="register($event)">
+    <h1>Criar conta</h1>
+
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>E-mail</mat-label>
+      <input
+        matInput
+        type="email"
+        inputmode="email"
+        autocomplete="username"
+        [formField]="registerForm.email"
+      />
+      @if (registerForm.email().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" hideRequiredMarker subscriptSizing="dynamic">
+      <mat-label>Senha</mat-label>
+      <input
+        matInput
+        [type]="passwordVisible() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [formField]="registerForm.password"
+      />
+      <button
+        matIconButton
+        matSuffix
+        type="button"
+        aria-label="Mostrar senha"
+        [attr.aria-pressed]="passwordVisible()"
+        (click)="togglePassword()"
+      >
+        <fa-icon [icon]="passwordVisible() ? hideIcon : showIcon" />
+      </button>
+      <mat-hint>{{ passwordHint }}</mat-hint>
+      @if (registerForm.password().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" hideRequiredMarker>
+      <mat-label>Repita a senha</mat-label>
+      <input
+        matInput
+        [type]="passwordVisible() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [formField]="registerForm.confirmation"
+      />
+      @if (registerForm.confirmation().errors()[0]; as error) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <p class="failure" role="alert">{{ failure() }}</p>
+
+    <button matButton="filled" type="submit" class="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+        <span>Criando…</span>
+      } @else {
+        <span>Criar conta</span>
+      }
+    </button>
+
+    <a matButton routerLink="/login">Já tenho conta</a>
+  </form>
+</main>
